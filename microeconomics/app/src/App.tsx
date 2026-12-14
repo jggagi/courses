@@ -1,3 +1,4 @@
+import { ScrollTable } from "./components/ReadingTools";
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { catalog, modules } from "./content/catalog";
 import { references } from "./content/glossary";
@@ -160,7 +161,7 @@ function CourseNavigation({ state, lessonId }: { state: LearningState; lessonId?
           onClick={(event) => {
             const target = event.target;
             if (target instanceof Element && target.closest("a")) drawer.current?.close();
-            if (target === event.currentTarget && event.clientX < target.getBoundingClientRect().left)
+            if (target === event.currentTarget && event.clientX < event.currentTarget.getBoundingClientRect().left)
               drawer.current?.close();
           }}
         >
@@ -439,7 +440,7 @@ export default function App() {
                 清空本课程记录
               </button>
             </div>
-            <table>
+            <ScrollTable label="课程学习状态">
               <caption>客观尝试和主观自评分开保留，不合成掌握率</caption>
               <thead>
                 <tr>
@@ -475,7 +476,7 @@ export default function App() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ScrollTable>
             <p className="small">
               支持 schemaVersion 3，旧版 1 / 2 自动迁移并保留记录；其他课程、未知版本、错误
               JSON、无效字段或超出 1 MiB

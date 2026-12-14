@@ -1,3 +1,4 @@
+import { ChartViewport, ParameterJumps, ScrollTable } from "./ReadingTools";
 import { useEffect, useId, useState } from "react";
 import {
   advancedDefaults,
@@ -59,7 +60,7 @@ function ParameterInput({ field, label, testId, value, onEdit }: {
         data-testid={testId}
         aria-describedby={descriptionId}
         aria-invalid={!!error}
-        type="number"
+        type="number" inputMode={field.min >= 0 ? "decimal" : undefined}
         min={field.min}
         max={field.max}
         step={field.step}
@@ -137,9 +138,10 @@ export function AdvancedLab({ id, value, onChange }: {
         <summary>模型假设与适用条件</summary>
         <ul>{definition.assumptions.map((assumption, index) => <li key={index}>{assumption}</li>)}</ul>
       </details>
+      <ParameterJumps id={id} />
       <div className="advanced-panels">
         {(["baseline", "scenario"] as const).map((side) => (
-          <section className="advanced-panel" key={side} aria-label={`${sideName[side]} ${side === "baseline" ? "基准" : "实验"}参数`}>
+          <section className="advanced-panel" id={id + "-" + side} tabIndex={-1} key={side} aria-label={`${sideName[side]} ${side === "baseline" ? "基准" : "实验"}参数`}>
             <h4>{sideName[side]} · {side === "baseline" ? "保留基准" : "实验情景"}</h4>
             {parameterSections(id, definition.fields).map((group) => (
               <fieldset key={group.title}>
@@ -176,7 +178,7 @@ export function AdvancedLab({ id, value, onChange }: {
           </div>
         </div>
       )}
-      <label className="notes-label">
+      <label className="notes-label" id={id + "-predict"} tabIndex={-1}>
         运行前的预测：哪个结果会变化，为什么？
         <textarea aria-label={`${id} 实验预测`} value={predictionDraft} maxLength={10000} onChange={(event) => {
           setPredictionDraft(event.target.value);
@@ -247,7 +249,7 @@ function ResultTable({ baseline, scenario, title, rowFilter = () => true }: {
 }) {
   const rows = [...new Map([...baseline.rows, ...scenario.rows].filter(rowFilter).map((row) => [row.key, row])).values()];
   return (
-    <table className="advanced-result-table">
+    <ScrollTable label="模型指标" className="advanced-result-table">
       <caption>{title}。单位随指标列出；未定义值保留其经济学边界。</caption>
       <thead><tr><th scope="col">指标 / 单位</th><th scope="col">A 基准</th><th scope="col">B 实验</th></tr></thead>
       <tbody>{rows.map((row) => <tr key={row.key} data-testid={`metric-${row.key}`}>
@@ -255,17 +257,17 @@ function ResultTable({ baseline, scenario, title, rowFilter = () => true }: {
         <td data-testid={`advanced-A-${row.key}`}>{displayValue(baseline.rows.find((r) => r.key === row.key)?.value)}</td>
         <td data-testid={`advanced-B-${row.key}`}>{displayValue(scenario.rows.find((r) => r.key === row.key)?.value)}</td>
       </tr>)}</tbody>
-    </table>
+    </ScrollTable>
   );
 }
 
 function PayoffTable({ result, name }: { result: Result; name: string }) {
   const cell = (row: number, column: number) => result.rows.find((entry) => entry.key === `cell${row}${column}`);
-  return <table className="advanced-game-table">
+  return <ScrollTable label="博弈矩阵" className="advanced-game-table">
     <caption>{name}：每格按（玩家 1 收益，玩家 2 收益）读取，最佳回应与 Nash 标记来自枚举计算。</caption>
     <thead><tr><th scope="col">玩家 1 ↓ / 玩家 2 →</th><th scope="col">策略 0</th><th scope="col">策略 1</th></tr></thead>
     <tbody>{[0, 1].map((row) => <tr key={row}><th scope="row">策略 {row}</th>{[0, 1].map((column) => <td key={column}>{displayValue(cell(row, column)?.value)}</td>)}</tr>)}</tbody>
-  </table>;
+  </ScrollTable>;
 }
 
 function graphSections(id: AdvancedLabId, baseline: Result, scenario: Result) {
@@ -335,24 +337,26 @@ function ComparisonPlot({ title, baseline, scenario, xLabel, yLabel }: {
   return <figure className="plot advanced-plot">
     <h4>{title}</h4>
     <p className="advanced-axis-guide">横轴：{xLabel}。纵轴：{yLabel}。</p>
-    <svg viewBox="0 0 560 330" role="img" aria-label={`${title}，A/B 使用共同坐标尺度，曲线精确数据可展开下方表格`}>
-      <title>{title}：A 虚线 / 空心点，B 实线 / 实心点；每个关系有独立图例。</title>
-      <defs><clipPath id={clipId}><rect x={left} y={top} width={width} height={height} /></clipPath></defs>
-      {[0, 1, 2, 3, 4].map((index) => {
-        const x = xMin + index * (xMax - xMin) / 4, y = yMin + index * (yMax - yMin) / 4;
-        return <g key={index}>
-          <line className="grid" x1={sx(x)} x2={sx(x)} y1={top} y2={top + height} />
-          <line className="grid" x1={left} x2={left + width} y1={sy(y)} y2={sy(y)} />
-          <text x={sx(x)} y={top + height + 21} textAnchor="middle">{fmt(x)}</text>
-          <text x={left - 8} y={sy(y) + 4} textAnchor="end">{fmt(y)}</text>
-        </g>;
-      })}
-      <line x1={left} x2={left + width} y1={sy(0)} y2={sy(0)} stroke="#52615b" />
-      <line x1={sx(0)} x2={sx(0)} y1={top} y2={top + height} stroke="#52615b" />
-      <g clipPath={`url(#${clipId})`}>{curves.map((curve, index) => <g key={index}>
-        {curve.points.length > 1 ? <polyline fill="none" points={curve.points.map((point) => `${sx(point.x)},${sy(point.y)}`).join(" ")} stroke={curve.color} strokeWidth={curve.dashed ? 3.5 : 2} strokeDasharray={curve.dashed ? "7 5" : undefined} /> : curve.points.length === 1 ? <circle cx={sx(curve.points[0].x)} cy={sy(curve.points[0].y)} r={5} stroke={curve.color} strokeWidth={2} fill={curve.dashed ? "#fcfbf7" : curve.color} /> : null}
-      </g>)}</g>
-    </svg>
+    <ChartViewport title={title}>
+      <svg viewBox="0 0 560 330" role="img" aria-label={`${title}，A/B 使用共同坐标尺度，曲线精确数据可展开下方表格`}>
+        <title>{title}：A 虚线 / 空心点，B 实线 / 实心点；每个关系有独立图例。</title>
+        <defs><clipPath id={clipId}><rect x={left} y={top} width={width} height={height} /></clipPath></defs>
+        {[0, 1, 2, 3, 4].map((index) => {
+          const x = xMin + index * (xMax - xMin) / 4, y = yMin + index * (yMax - yMin) / 4;
+          return <g key={index}>
+            <line className="grid" x1={sx(x)} x2={sx(x)} y1={top} y2={top + height} />
+            <line className="grid" x1={left} x2={left + width} y1={sy(y)} y2={sy(y)} />
+            <text x={sx(x)} y={top + height + 21} textAnchor="middle">{fmt(x)}</text>
+            <text x={left - 8} y={sy(y) + 4} textAnchor="end">{fmt(y)}</text>
+          </g>;
+        })}
+        <line x1={left} x2={left + width} y1={sy(0)} y2={sy(0)} stroke="#52615b" />
+        <line x1={sx(0)} x2={sx(0)} y1={top} y2={top + height} stroke="#52615b" />
+        <g clipPath={`url(#${clipId})`}>{curves.map((curve, index) => <g key={index}>
+          {curve.points.length > 1 ? <polyline fill="none" points={curve.points.map((point) => `${sx(point.x)},${sy(point.y)}`).join(" ")} stroke={curve.color} strokeWidth={curve.dashed ? 3.5 : 2} strokeDasharray={curve.dashed ? "7 5" : undefined} /> : curve.points.length === 1 ? <circle cx={sx(curve.points[0].x)} cy={sy(curve.points[0].y)} r={5} stroke={curve.color} strokeWidth={2} fill={curve.dashed ? "#fcfbf7" : curve.color} /> : null}
+        </g>)}</g>
+      </svg>
+    </ChartViewport>
     <figcaption>
       A/B 使用同一尺度；重叠表示该关系未改变。A 为虚线 / ○，B 为实线 / ●。
       <ul className="advanced-legend">{curves.map((curve, index) => <li key={index}>
@@ -362,10 +366,10 @@ function ComparisonPlot({ title, baseline, scenario, xLabel, yLabel }: {
     </figcaption>
     <details className="advanced-curve-data">
       <summary>展开曲线的精确替代表格</summary>
-      <table><caption>{title}：所有绘制点均直接来自计算内核，数值显示保留三位小数。</caption>
+      <ScrollTable label="曲线数据"><caption>{title}：所有绘制点均直接来自计算内核，数值显示保留三位小数。</caption>
         <thead><tr><th scope="col">情景 / 关系</th><th scope="col">{xLabel}</th><th scope="col">{yLabel}</th></tr></thead>
         <tbody>{curves.flatMap((curve, curveIndex) => curve.points.map((point, index) => <tr key={`${curveIndex}-${index}`}><th scope="row">{curve.side} · {curve.label}</th><td>{fmt(point.x)}</td><td>{fmt(point.y)}</td></tr>))}</tbody>
-      </table>
+      </ScrollTable>
     </details>
   </figure>;
 }

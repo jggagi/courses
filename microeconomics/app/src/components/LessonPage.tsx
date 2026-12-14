@@ -1,3 +1,4 @@
+import { ScrollTable } from "./ReadingTools";
 import { useEffect, useState, type ReactNode } from "react";
 import { catalog as lessons, modules, terms as glossary } from "../content/catalog";
 import { getNumericAnswer } from "../content/answers";
@@ -510,7 +511,7 @@ function TimeExample() {
         xLabel="阅读 x（小时）"
         yLabel="制作 y（小时）"
       />
-      <table>
+      <ScrollTable label="日程对照">
         <caption>时间例子的数字检查，与预算模型使用同一可行性内核</caption>
         <thead>
           <tr>
@@ -535,7 +536,7 @@ function TimeExample() {
             );
           })}
         </tbody>
-      </table>
+      </ScrollTable>
       <p className="small">
         下方 ML01 切换到货币预算；关系结构相同，但商品单位与小时不要混相加。
       </p>

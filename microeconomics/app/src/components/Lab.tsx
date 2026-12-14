@@ -1,3 +1,4 @@
+import { ScrollTable } from "./ReadingTools";
 import { useEffect, useId, useState } from "react";
 import type { LabId, LabState, LabParameters } from "../persistence/store";
 import { defaultLabParameters } from "../persistence/store";
@@ -41,6 +42,7 @@ export function NumberField({
       {label}
       <input
         type="number"
+        inputMode="decimal"
         aria-label={label}
         aria-describedby={error ? errorId : undefined}
         value={draft}
@@ -452,7 +454,7 @@ function LabResults({ id, state }: { id: LabId; state: LabState }) {
             {fmt(representedUtility(preference, second, representation(p)))}
             。下表保留基准情景的数值与局部 MRS。
           </p>
-          <table>
+          <ScrollTable label="效用与替代率">
             <caption>效用标签与局部 MRS（MRS 的单位为 y / x）</caption>
             <thead>
               <tr>
@@ -505,7 +507,7 @@ function LabResults({ id, state }: { id: LabId; state: LabState }) {
                 }),
               )}
             </tbody>
-          </table>
+          </ScrollTable>
           <p>
             平方在本模型的非负效用域保序，曲线集合与排序保持。改变 α 或 a/b
             会改变偏好；数值标签不计量幸福，也不能跨人比较。
@@ -523,7 +525,7 @@ function LabResults({ id, state }: { id: LabId; state: LabState }) {
       return (
         <div aria-live="polite">
           <BudgetPlot baseline={a} scenario={p} point={{ x: p.x, y: p.y }} />
-          <table>
+          <ScrollTable label="预算线对照">
             <caption>A/B 预算几何 · 截距为商品单位，斜率为 y / x</caption>
             <thead>
               <tr>
@@ -547,7 +549,7 @@ function LabResults({ id, state }: { id: LabId; state: LabState }) {
                 <td>{fmt(geometryB.slope)}</td>
               </tr>
             </tbody>
-          </table>
+          </ScrollTable>
           <p data-testid="bundle-result">
             手选组合支出 {fmt(bundle.spending * p.unitScale)}、余额{" "}
             {fmt(bundle.balance * p.unitScale)}（当前货币单位）；
@@ -596,7 +598,7 @@ function LabResults({ id, state }: { id: LabId; state: LabState }) {
               : "该组合已达到最优效用。"
             : "先减少支出回到可行集，再比较偏好。"}
         </p>
-        <table>
+        <ScrollTable label="最优选择">
           <caption>最优结果与可行性 · 商品单位 / 货币单位 / 序数标签</caption>
           <thead>
             <tr>
@@ -624,7 +626,7 @@ function LabResults({ id, state }: { id: LabId; state: LabState }) {
               );
             })}
           </tbody>
-        </table>
+        </ScrollTable>
         <DemandPlot
           baseline={a}
           scenario={p}
@@ -633,7 +635,7 @@ function LabResults({ id, state }: { id: LabId; state: LabState }) {
         />
         <details>
           <summary>展开需求图的精确替代表格</summary>
-          <table>
+          <ScrollTable label="需求数量">
             <caption>
               保持 m、py、偏好不变，逐一改变 px；线性并列显示数量区间
             </caption>
@@ -675,7 +677,7 @@ function LabResults({ id, state }: { id: LabId; state: LabState }) {
                 );
               })}
             </tbody>
-          </table>
+          </ScrollTable>
         </details>
         <p>
           只改变自身价格是在既定需求关系上移动；改变 m 或偏好改变整条关系。CD 中

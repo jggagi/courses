@@ -1,3 +1,4 @@
+import { ChartViewport } from "./ReadingTools";
 import { useState } from "react";
 import type { LearningState } from "../persistence/store";
 import { caseStudies, caseMethodologyLinks, caseEvidenceText, compareCaseDates, getCaseFigure, getCaseRawSnapshot, type CaseStudy } from "../content/cases";
@@ -14,25 +15,27 @@ function CaseFigure({ study }: { study: CaseStudy }) {
   const x = (date: string) => left + (Date.parse(`${date}T00:00:00Z`) - firstDay) / Math.max(lastDay - firstDay, 1) * width;
   const y = (value: number) => top + height - (value - yMin) / (yMax - yMin) * height;
   return <figure className="plot case-figure">
-    <svg viewBox="0 0 560 315" role="img" aria-label={`${study.title}，历史观测图；精确数字见下方表格`}>
-      <title>{study.title}。横轴是实际日期，纵轴是{study.series[0].unit}；这是历史观测，不是模拟。</title>
-      {[0, 1, 2, 3, 4].map((i) => {
-        const value = yMin + i * (yMax - yMin) / 4;
-        return <g key={i}><line x1={left} x2={left + width} y1={y(value)} y2={y(value)} className="case-grid" /><text x={left - 8} y={y(value) + 4} textAnchor="end">{format(value)}</text></g>;
-      })}
-      <line x1={left} x2={left + width} y1={y(0)} y2={y(0)} stroke="#66776d" strokeDasharray="3 3" />
-      <path d={`M${left},${top} V${top + height} H${left + width}`} fill="none" stroke="#66776d" />
-      {study.series.map((series, index) => {
-        // Each missing cell starts a new segment: the figure does not bridge or fill it.
-        const paths: string[][] = [[]];
-        table.forEach((row) => { const value = row.values[series.id]; if (value === null) paths.push([]); else paths[paths.length - 1].push(`${x(row.date)},${y(value)}`); });
-        return <g key={series.id}>{paths.filter((p) => p.length > 1).map((points, i) => <polyline key={i} points={points.join(" ")} fill="none" stroke={colors[index]} strokeWidth="2.5" strokeDasharray={lineStyles[index]} />)}
-          {table.map((row) => row.values[series.id] === null ? null : <circle key={row.date} cx={x(row.date)} cy={y(row.values[series.id]!)} r={index === 0 ? 3.5 : 4} fill={index === 1 ? "#fcfbf7" : colors[index]} stroke={colors[index]} strokeWidth="1.8" />)}
-        </g>;
-      })}
-      {[table[0], table[2], table[table.length - 1]].map((row) => <text key={row.date} x={x(row.date)} y={top + height + 23} textAnchor="middle">{row.date.slice(5)}</text>)}
-      <text x={left} y="19">{study.series[0].unit} · historical observed</text><text x={left + width} y="304" textAnchor="end">2020 年观测日期</text>
-    </svg>
+    <ChartViewport title={study.title}>
+      <svg viewBox="0 0 560 315" role="img" aria-label={`${study.title}，历史观测图；精确数字见下方表格`}>
+        <title>{study.title}。横轴是实际日期，纵轴是{study.series[0].unit}；这是历史观测，不是模拟。</title>
+        {[0, 1, 2, 3, 4].map((i) => {
+          const value = yMin + i * (yMax - yMin) / 4;
+          return <g key={i}><line x1={left} x2={left + width} y1={y(value)} y2={y(value)} className="case-grid" /><text x={left - 8} y={y(value) + 4} textAnchor="end">{format(value)}</text></g>;
+        })}
+        <line x1={left} x2={left + width} y1={y(0)} y2={y(0)} stroke="#66776d" strokeDasharray="3 3" />
+        <path d={`M${left},${top} V${top + height} H${left + width}`} fill="none" stroke="#66776d" />
+        {study.series.map((series, index) => {
+          // Each missing cell starts a new segment: the figure does not bridge or fill it.
+          const paths: string[][] = [[]];
+          table.forEach((row) => { const value = row.values[series.id]; if (value === null) paths.push([]); else paths[paths.length - 1].push(`${x(row.date)},${y(value)}`); });
+          return <g key={series.id}>{paths.filter((p) => p.length > 1).map((points, i) => <polyline key={i} points={points.join(" ")} fill="none" stroke={colors[index]} strokeWidth="2.5" strokeDasharray={lineStyles[index]} />)}
+            {table.map((row) => row.values[series.id] === null ? null : <circle key={row.date} cx={x(row.date)} cy={y(row.values[series.id]!)} r={index === 0 ? 3.5 : 4} fill={index === 1 ? "#fcfbf7" : colors[index]} stroke={colors[index]} strokeWidth="1.8" />)}
+          </g>;
+        })}
+        {[table[0], table[2], table[table.length - 1]].map((row) => <text key={row.date} x={x(row.date)} y={top + height + 23} textAnchor="middle">{row.date.slice(5)}</text>)}
+        <text x={left} y="19">{study.series[0].unit} · historical observed</text><text x={left + width} y="304" textAnchor="end">2020 年观测日期</text>
+      </svg>
+    </ChartViewport>
     <figcaption>历史观测；横轴按相隔天数排列。连线只辅助阅读，不补造其间观测。零参考线表示{study.series[0].unit === "%" ? "相对基期没有变化" : "零申请"}。</figcaption>
     <ul className="case-legend">{study.series.map((series, i) => <li key={series.id}><span aria-hidden="true" style={{ color: colors[i] }}>{["━━ ●", "┄┄ ○", "··· ●"][i]}</span> {series.label}</li>)}</ul>
   </figure>;

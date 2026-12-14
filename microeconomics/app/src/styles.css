@@ -885,3 +885,61 @@ main h1, main h2, main h3, main p, main li, main label, main td, main th { overf
   .lesson-page > .eyebrow { font-size: .82rem; letter-spacing: .02em; }
   .opening-case { margin: 16px 0; }
 }
+
+.chart-tools, .parameter-jumps { display: none; }
+@media screen {
+  .table-scroll, .chart-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .table-scroll:focus-visible, .chart-scroll:focus-visible { outline: 2px solid #1a7965; }
+  .table-scroll table { font-variant-numeric: tabular-nums; }
+}
+@media screen and (max-width: 900px) {
+  .chart-tools, .parameter-jumps {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0 8px;
+    font-size: .9rem;
+    color: #416454;
+    flex-wrap: wrap;
+  }
+  .chart-tools button, .parameter-jumps button { font-size: .9rem; padding: 8px 10px; }
+  .parameter-jumps button { flex: 1 0 auto; }
+  .plot .chart-scroll.enlarged > svg { width: max(120%, 42rem); max-width: none; }
+  .plot figcaption, .lab .advanced-axis-guide, .lab .extension-axis-guide { font-size: .93rem; }
+  .table-scroll table { min-width: 21rem; font-size: .94rem; margin: 12px 0; }
+  .table-scroll table:has(thead tr :nth-child(4)) { min-width: 26rem; }
+  .table-scroll table:has(thead tr :nth-child(5)) { min-width: 32rem; }
+  .table-scroll table:has(thead tr :nth-child(6)) { min-width: 40rem; }
+  .table-scroll table th, .table-scroll table td { padding: 10px 8px; font-size: .94rem; }
+  .table-scroll tr > th:first-child {
+    position: sticky;
+    left: 0;
+    background: #edf2e9;
+    box-shadow: 1px 0 #cad8cd;
+  }
+  .table-scroll caption { text-align: left; line-height: 1.6; font-size: .92rem; }
+  .lab legend { max-width: 100%; white-space: normal; }
+  .lab fieldset { margin-inline: 0; min-width: 0; }
+  .lab :is(.advanced-controls, .extension-controls, .controls) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: 12px;
+  }
+  .lab :is(.advanced-parameter, .extension-parameter, .number-field) { min-width: 0; }
+  .lab :is(.advanced-panel, .extension-panel, .notes-label):focus-visible {
+    outline: 2px solid #719780;
+    outline-offset: 3px;
+  }
+  .lab :is(.advanced-assumptions, .extension-assumptions, .advanced-model-notes, .extension-model-notes) {
+    font-size: .94rem;
+  }
+  .lab .field-error { font-size: .9rem; }
+}
+@media screen and (max-width: 430px) {
+  .actions > :is(button, .button), .check button[type="submit"] { width: 100%; }
+  .lab .parameter-jumps button { font-size: .88rem; padding-inline: 5px; }
+  .lab .parameter-jumps { gap: 5px; }
+}
