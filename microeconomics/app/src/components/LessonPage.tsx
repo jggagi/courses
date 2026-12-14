@@ -6,6 +6,7 @@ import type { Lesson, Question } from "../content/types";
 import type { LearningState, LessonId } from "../persistence/store";
 import { queueReview } from "../persistence/learning-tools";
 import { Lab } from "./Lab";
+import { SignedAnswer } from "./SignedAnswer";
 import { LessonGuide, OpeningCase } from "./LessonGuide";
 import { AdvancedLab } from "./AdvancedLab";
 import { LabHistoryPanel } from "./ExperimentHistory";
@@ -445,22 +446,21 @@ function Check({
               ))}
             </fieldset>
           ) : (
-            <label>
-              数值答案（{q.unit}，绝对容差 {q.tolerance}）
-              <input
-                aria-label={q.prompt}
-                type="number"
-                step="any"
-                value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
-              />
-            </label>
+            <SignedAnswer
+              caption={`数值答案（${q.unit}，绝对容差 ${q.tolerance}）`}
+              label={q.prompt}
+              value={answer}
+              onChange={setAnswer}
+            />
           )}
           <button disabled={!answer} type="submit">
             检查答案
           </button>
           {message && <p role="alert">{message}</p>}
-          {last && (
+          {last && answer !== String(last.answer) && (
+            <p className="small" role="status">答案已修改，再点「检查答案」核对新答案。</p>
+          )}
+          {last && answer === String(last.answer) && (
             <div className="feedback" role="status">
               <strong>
                 {last.correct ? "本次答案符合模型。" : "本次答案需要修正。"}

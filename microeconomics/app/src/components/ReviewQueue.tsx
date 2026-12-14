@@ -6,6 +6,7 @@ import { loadLesson } from "../content/loaders";
 import { getNumericAnswer } from "../content/answers";
 import { getReviewVariant } from "../content/review-variants";
 import type { Question } from "../content/types";
+import { SignedAnswer } from "./SignedAnswer";
 import "./review-queue.css";
 
 type PageProps = { state: LearningState; save: (state: LearningState) => void };
@@ -129,9 +130,14 @@ export function ReviewQueuePage({ state, save }: PageProps) {
       {selected.entry.dueAt > now && <p>这是主动提前复习；下一次间隔将从本次自评时间重新计算。</p>}
       {selected.question ? <>
         <p className="review-prompt">{selected.question.prompt}</p>
-        {selected.question.kind === "numeric" && <label>我的数值回答（{selected.question.unit}）
-          <input type="number" step="any" inputMode="decimal" aria-label="复习数值回答" value={answer} onChange={event => { setAnswer(event.target.value); setRevealed(false); setComparison(null); }} />
-        </label>}
+        {selected.question.kind === "numeric" && (
+          <SignedAnswer
+            caption={`我的数值回答（${selected.question.unit}）`}
+            label="复习数值回答"
+            value={answer}
+            onChange={value => { setAnswer(value); setRevealed(false); setComparison(null); }}
+          />
+        )}
         {selected.question.kind === "choice" && <fieldset><legend>先独立选择</legend>{selected.question.options.map(option => <label className="review-choice" key={option.id}>
           <input type="radio" name={`review-${selected.question!.id}`} value={option.id} checked={answer === option.id} onChange={() => { setAnswer(option.id); setRevealed(false); setComparison(null); }} />{option.text}
         </label>)}</fieldset>}

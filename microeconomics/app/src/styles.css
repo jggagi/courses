@@ -937,9 +937,41 @@ main h1, main h2, main h3, main p, main li, main label, main td, main th { overf
     font-size: .94rem;
   }
   .lab .field-error { font-size: .9rem; }
+  .eyebrow, .lab .small, .lab .baseline, .case-response summary { color: #456153; }
+  .case-response summary { font-weight: 650; }
+  .module-card, .formula, .feedback, .lab .baseline { font-size: .96rem; }
+  .table-scroll { container-type: inline-size; }
+  .table-scroll caption::before {
+    content: var(--table-hint, none);
+    display: block;
+    color: #456153;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  @container (width < 21rem) {
+    .table-scroll table { --table-hint: "左右滑动查看全表"; }
+  }
+  @container (width < 26rem) {
+    .table-scroll table:has(thead tr :nth-child(4)) { --table-hint: "左右滑动查看全表"; }
+  }
+  @container (width < 32rem) {
+    .table-scroll table:has(thead tr :nth-child(5)) { --table-hint: "左右滑动查看全表"; }
+  }
 }
 @media screen and (max-width: 430px) {
   .actions > :is(button, .button), .check button[type="submit"] { width: 100%; }
   .lab .parameter-jumps button { font-size: .88rem; padding-inline: 5px; }
   .lab .parameter-jumps { gap: 5px; }
+}
+
+.signed-answer > div { display: flex; align-items: stretch; gap: 8px; margin-top: 7px; }
+.signed-answer button { display: none; }
+@media screen and (max-width: 900px) {
+  .signed-answer button.secondary {
+    display: block;
+    flex: 0 0 48px;
+    font-size: 1.3rem;
+    padding: 4px;
+    margin: 0;
+  }
 }
