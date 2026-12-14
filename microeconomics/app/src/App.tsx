@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { catalog, modules } from "./content/catalog";
 import { references } from "./content/glossary";
 import { loadLesson } from "./content/loaders";
@@ -57,6 +57,129 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
     </section>
   );
 }
+const smallScreen = window.matchMedia("(max-width: 900px)");
+function subscribeToScreen(onChange: () => void) {
+  smallScreen.addEventListener("change", onChange);
+  return () => smallScreen.removeEventListener("change", onChange);
+}
+
+function CourseNavigation({ state, lessonId }: { state: LearningState; lessonId?: string }) {
+  const compact = useSyncExternalStore(subscribeToScreen, () => smallScreen.matches);
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const close = () => drawer.current?.close();
+    window.addEventListener("hashchange", close);
+    return () => window.removeEventListener("hashchange", close);
+  }, []);
+  const tools = (
+    <nav aria-label="工具导航">
+      <a href="#/search">搜索</a>
+      <a href="#/practice">复习队列</a>
+      <a href="#/glossary">概念词条</a>
+      <a href="#/references">参考资料</a>
+      <a href="#/review">跨模块复习</a>
+      <a href="#/capstone">终课作品</a>
+      <a href="#/records">本地记录</a>
+    </nav>
+  );
+  const directory = (
+    <aside aria-label="课程目录">
+      <a className="course-home" href="#/">
+        学习工作台 · 完整课程
+      </a>
+      <p className="small">
+        24 节课程 / 11 个基础实验 + 3 个进阶实验
+        <br />
+        无强制解锁，允许跳读
+      </p>
+      <nav className="learning-tools-nav" aria-label="学习工具"><a href="#/history">实验历史</a><a href="#/extensions">进阶实验 · MX01–MX03</a><a href="#/cases">历史数据案例</a></nav>
+      {modules.map((module) => (
+        <details
+          key={module.id}
+          open={module.id === lessonId?.slice(0, 3) || (compact ? !lessonId && module.id === "M01" : ["M01", "M02", "M03"].includes(module.id))}
+        >
+          <summary>
+            {module.id} · {module.title}
+          </summary>
+          {catalog
+            .filter((item) => item.moduleId === module.id)
+            .map((item) =>
+              item.status === "available" ? (
+                <a
+                  className={
+                    lessonId === item.id
+                      ? "lesson-link active"
+                      : "lesson-link"
+                  }
+                  href={`#/lesson/${item.id}`}
+                  key={item.id}
+                  aria-current={lessonId === item.id ? "page" : undefined}
+                >
+                  <span>
+                    {item.id} · {item.title}
+                  </span>
+                  <small>
+                    {statusLabels[state.lessonStates[item.id as LessonId]]}
+                  </small>
+                </a>
+              ) : (
+                <div className="planned" key={item.id}>
+                  <strong>
+                    {item.id} · {item.title}
+                  </strong>
+                  <small>已规划，未实现</small>
+                  <p>{item.summary}</p>
+                </div>
+              ),
+            )}
+        </details>
+      ))}
+    </aside>
+  );
+
+  return (
+    <>
+      <header>
+        <a className="brand" href="#/">
+          微观经济学<span>从选择，到市场与制度</span>
+        </a>
+        {compact ? (
+          <div className="mobile-tools">
+            <a href="#/search">搜索</a>
+            <button type="button" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
+              <span aria-hidden="true">☰</span> 目录
+            </button>
+          </div>
+        ) : tools}
+      </header>
+      {compact ? (
+        <dialog
+          className="course-drawer no-print"
+          aria-labelledby="directory-title"
+          ref={drawer}
+          onClick={(event) => {
+            const target = event.target;
+            if (target instanceof Element && target.closest("a")) drawer.current?.close();
+            if (target === event.currentTarget && event.clientX < target.getBoundingClientRect().left)
+              drawer.current?.close();
+          }}
+        >
+          <div className="drawer-heading">
+            <strong id="directory-title">课程目录与工具</strong>
+            <button type="button" className="secondary" onClick={() => drawer.current?.close()}>关闭</button>
+          </div>
+          {tools}
+          {directory}
+          <button type="button" className="secondary" onClick={() => {
+            drawer.current?.close();
+            printCurrentPage();
+          }}>打印当前页 / 保存 PDF</button>
+        </dialog>
+      ) : directory}
+    </>
+  );
+}
+
 export default function App() {
   const [record, setRecord] = useState<StoreResult>(() => store.load());
   const [route, setRoute] = useState(() => location.hash.slice(1) || "/");
@@ -131,72 +254,7 @@ export default function App() {
       >
         跳到正文
       </a>
-      <header>
-        <a className="brand" href="#/">
-          微观经济学<span>从选择，到市场与制度</span>
-        </a>
-        <nav aria-label="工具导航">
-          <a href="#/search">搜索</a>
-          <a href="#/practice">复习队列</a>
-          <a href="#/glossary">概念词条</a>
-          <a href="#/references">参考资料</a>
-          <a href="#/review">跨模块复习</a>
-          <a href="#/capstone">终课作品</a>
-          <a href="#/records">本地记录</a>
-        </nav>
-      </header>
-      <aside aria-label="课程目录">
-        <a className="course-home" href="#/">
-          学习工作台 · 完整课程
-        </a>
-        <p className="small">
-          24 节课程 / 11 个基础实验 + 3 个进阶实验
-          <br />
-          无强制解锁，允许跳读
-        </p>
-        <nav className="learning-tools-nav" aria-label="学习工具"><a href="#/history">实验历史</a><a href="#/extensions">进阶实验 · MX01–MX03</a><a href="#/cases">历史数据案例</a></nav>
-        {modules.map((module) => (
-          <details
-            key={module.id}
-            open={module.id === lessonId?.slice(0, 3) || ["M01", "M02", "M03"].includes(module.id)}
-          >
-            <summary>
-              {module.id} · {module.title}
-            </summary>
-            {catalog
-              .filter((item) => item.moduleId === module.id)
-              .map((item) =>
-                item.status === "available" ? (
-                  <a
-                    className={
-                      lessonId === item.id
-                        ? "lesson-link active"
-                        : "lesson-link"
-                    }
-                    href={`#/lesson/${item.id}`}
-                    key={item.id}
-                    aria-current={lessonId === item.id ? "page" : undefined}
-                  >
-                    <span>
-                      {item.id} · {item.title}
-                    </span>
-                    <small>
-                      {statusLabels[state.lessonStates[item.id as LessonId]]}
-                    </small>
-                  </a>
-                ) : (
-                  <div className="planned" key={item.id}>
-                    <strong>
-                      {item.id} · {item.title}
-                    </strong>
-                    <small>已规划，未实现</small>
-                    <p>{item.summary}</p>
-                  </div>
-                ),
-              )}
-          </details>
-        ))}
-      </aside>
+      <CourseNavigation state={state} lessonId={lessonId} />
       <main id="main-content" tabIndex={-1}>
         {record.notice && (
           <div className="storage-notice" role="status">
@@ -246,7 +304,7 @@ export default function App() {
             <div className="eyebrow">学习工作台 · 先看对象，再写公式</div>
             <h1>从选择，到市场与制度。</h1>
             <p className="lead">
-              用 24 节课程、11 个基础实验与 3 个进阶实验，从约束和偏好推导选择，分析企业、市场、策略、制度与证据。
+              一张不能退的车票，还该影响你今天的决定吗？从身边的选择出发，用 24 节课和 14 个实验，一步步学会分析市场、制度与证据。
             </p>
             <a
               className="button"
@@ -257,6 +315,9 @@ export default function App() {
                 : "开始第一课 M01-A"}{" "}
               →
             </a>
+            <p className="device-note no-print">
+              进度保存在当前浏览器。<a href="#/records">从其他设备转入进度</a>
+            </p>
             <Panel title="十二个模块，十二张模型卡">
               <div className="module-grid">
                 {modules.map((module) => (
@@ -338,6 +399,15 @@ export default function App() {
         ) : route === "/records" ? (
           <>
             <h1>本地学习记录</h1>
+            <details className="handoff">
+              <summary>怎样从电脑转到手机继续学？</summary>
+              <ol>
+                <li>在电脑上打开本页，点「导出 JSON」，把文件私下传到手机。</li>
+                <li>用手机常用浏览器打开课程，点「目录」里的「本地记录」。已有进度时，先导出手机上的备份。</li>
+                <li>点「导入 JSON」并选择传来的文件。导入会替换当前记录，两份进度不会合并。</li>
+                <li>回到学习工作台，点「继续学习」。之后两台设备各自保存，换设备时需重新转移。</li>
+              </ol>
+            </details>
             <p>
               命名空间仅为本课程。无登录、遥测或自动云同步。导出含个人笔记，勿提交公开
               GitHub；导入会替换本课程当前记录，请先导出备份。
