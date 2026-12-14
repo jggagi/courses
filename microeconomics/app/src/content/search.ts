@@ -1,5 +1,7 @@
 import { catalog, terms } from "./catalog";
 import type { Lesson } from "./types";
+import type { LessonId } from "../persistence/store";
+import { quickCases } from "./quick-cases";
 
 export interface SearchResult { id: string; title: string; href: string; excerpt: string; score: number }
 export function normalizeQuery(query: string) { return query.trim().normalize("NFKC").toLocaleLowerCase().slice(0, 100); }
@@ -22,7 +24,14 @@ export function searchCourse(raw: string, lessons: Lesson[] = []): SearchResult[
     if (match(term.term, query) || match(term.id, query)) results.set(term.id, { id: term.id, title: term.term, href: `#/glossary/${term.id}`, excerpt: `概念词条；出现于 ${term.lessonIds.join("、")}`, score: 25 });
   }
   for (const lesson of lessons) {
-    const text = [lesson.centralQuestion, ...lesson.assumptions, ...lesson.workedExample, ...lesson.counterexample, ...lesson.recap, ...lesson.sections.flatMap(s => [s.title, ...s.paragraphs, s.formula || ""]), ...lesson.checks.map(q => q.prompt)].find(text => match(text, query));
+    const item = quickCases[lesson.id as LessonId];
+    const text = [
+      lesson.centralQuestion,
+      ...(item ? [item.prompt, ...item.options, item.explanation, item.variation, item.variationAnswer] : []),
+      ...lesson.assumptions, ...lesson.workedExample, ...lesson.counterexample, ...lesson.recap,
+      ...lesson.sections.flatMap(s => [s.title, ...s.paragraphs, s.formula || ""]),
+      ...lesson.checks.map(q => q.prompt),
+    ].find(text => match(text, query));
     if (text && !results.has(lesson.id)) results.set(lesson.id, { id: lesson.id, title: `${lesson.id} · ${lesson.title}`, href: `#/lesson/${lesson.id}`, excerpt: excerpt(text, query), score: 10 });
   }
   return [...results.values()].sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));

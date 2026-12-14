@@ -12,7 +12,7 @@ export default function SearchPage() {
   const [error, setError] = useState("");
   const results = searchCourse(submitted, scope === "full" ? bodies : []);
   return <article><div className="eyebrow">在本课程中查找对象、机制与条件</div><h1>课程搜索</h1>
-    <p>目录与概念可直接检索；选择全文后，会加载本地 24 节正文。搜索不会读取或上传你的笔记。</p>
+    <p>目录与概念可直接检索；选择全文后，可查找 24 节课的正文、开场情境和练习题干。搜索不会读取或上传你的笔记。</p>
     <form onSubmit={async event => {
       event.preventDefault();
       if (!normalizeQuery(query)) { setSubmitted(""); return; }

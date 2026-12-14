@@ -114,7 +114,7 @@ export function SnapshotDetails({ snapshot }: { snapshot: LabSnapshot }) {
   return <details className="snapshot-details">
     <summary>A/B 参数、预测与可复现结果</summary>
     <p>{report.modelId} · 模型版本 {snapshot.modelVersion} · synthetic 教学情景。模型条件：{report.assumptions.join(" ")}</p>
-    <div className="table-scroll"><table><caption>保存时的全部参数 · A 基准 / B 反事实</caption><thead><tr><th>参数</th><th>A 基准</th><th>B 反事实</th><th>单位</th></tr></thead><tbody>
+    <div className="table-scroll" tabIndex={0} role="region" aria-label="保存的参数，小屏可横向滚动"><table><caption>保存时的全部参数 · A 基准 / B 反事实</caption><thead><tr><th>参数</th><th>A 基准</th><th>B 反事实</th><th>单位</th></tr></thead><tbody>
       {fields.map((field) => <tr key={field.key}><th>{field.label}</th><td>{displayParameter(field.key, a[field.key])}</td><td>{displayParameter(field.key, b[field.key])}</td><td>{field.unit}</td></tr>)}
     </tbody></table></div>
     {isBasic(snapshot.labId) && <p className="small">完整参数也保留非活动字段：仅当前偏好模型使用对应权重；ML01 不根据偏好选择，ML02 比较组合而不求预算最优。</p>}
@@ -123,7 +123,7 @@ export function SnapshotDetails({ snapshot }: { snapshot: LabSnapshot }) {
     {(["baseline", "scenario"] as const).map((side) => {
       const result = side === "baseline" ? report.baselineResults : report.scenarioResults;
       return <section key={side}><h3>{side === "baseline" ? "A 基准" : "B 反事实"} · {result.status}</h3>
-        <div className="table-scroll"><table><caption>{side === "baseline" ? "A 基准" : "B 反事实"} · 由同一实验内核重新计算</caption><thead><tr><th>变量</th><th>结果</th><th>单位</th></tr></thead><tbody>{result.rows.map((entry, index) => <tr key={`${entry.key}-${index}`}><th>{entry.label}</th><td>{displayValue(entry.value)}</td><td>{entry.unit}</td></tr>)}</tbody></table></div>
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="历史结果，小屏可横向滚动"><table><caption>{side === "baseline" ? "A 基准" : "B 反事实"} · 由同一实验内核重新计算</caption><thead><tr><th>变量</th><th>结果</th><th>单位</th></tr></thead><tbody>{result.rows.map((entry, index) => <tr key={`${entry.key}-${index}`}><th>{entry.label}</th><td>{displayValue(entry.value)}</td><td>{entry.unit}</td></tr>)}</tbody></table></div>
         <ul>{result.notes.map((note, index) => <li key={index}>{note}</li>)}</ul>
       </section>;
     })}

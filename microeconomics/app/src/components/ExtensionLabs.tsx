@@ -1,3 +1,4 @@
+import { ChartViewport, ParameterJumps, ScrollTable } from "./ReadingTools";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import {
   EXTENSION_LAB_IDS,
@@ -109,7 +110,7 @@ function ParameterInput({ field, value, label, testId, onEdit }: {
   useEffect(() => { setDraft(String(value)); setError(""); }, [value]);
   return <label className="extension-parameter">
     {field.label} <span className="small">（{field.unit}）</span>
-    <input type="number" aria-label={label} aria-describedby={descriptionId} aria-invalid={!!error} data-testid={testId} min={field.min} max={field.max} step={field.step} value={draft} onChange={(event) => {
+    <input type="number" inputMode={field.min >= 0 ? "decimal" : undefined} aria-label={label} aria-describedby={descriptionId} aria-invalid={!!error} data-testid={testId} min={field.min} max={field.max} step={field.step} value={draft} onChange={(event) => {
       const raw = event.target.value, next = Number(raw), integer = field.key === "n";
       setDraft(raw);
       if (!raw.trim() || !Number.isFinite(next) || next < field.min || next > field.max || (integer && !Number.isInteger(next))) {
@@ -196,8 +197,9 @@ function ExtensionLab({ id, value, onChange, renderSnapshot }: {
     </div>
     <details className="extension-example"><summary>走一遍默认数值例子</summary><p>{lesson.example}</p><DefaultExample id={id} keys={lesson.exampleKeys} /></details>
     <h3>先做可检验的预测</h3><p>{lesson.prediction}</p>
+    <ParameterJumps id={id} />
     <div className="extension-panels">
-      {(["baseline", "scenario"] as const).map((side) => <section className="extension-panel" key={side} aria-label={`${id} ${sideName[side]} ${side === "baseline" ? "基准" : "实验"}参数`}>
+      {(["baseline", "scenario"] as const).map((side) => <section className="extension-panel" id={id + "-" + side} tabIndex={-1} key={side} aria-label={`${id} ${sideName[side]} ${side === "baseline" ? "基准" : "实验"}参数`}>
         <h3>{sideName[side]} · {side === "baseline" ? "保留基准" : "实验情景"}</h3>
         {parameterGroups(id, definition.fields).map((group) => <fieldset key={group.title}><legend>{group.title}</legend><div className="extension-controls">{group.fields.map((field) => <ParameterInput key={`${side}:${field.key}:${resetCount[side]}`} field={field} value={parameters[side][field.key]} label={`${id} ${sideName[side]} ${field.label}`} testId={`extension-${sideName[side]}-${field.key}`} onEdit={(next) => {
           setInvalidFields((current) => ({ ...current, [`${side}:${field.key}`]: next === null }));
@@ -213,7 +215,7 @@ function ExtensionLab({ id, value, onChange, renderSnapshot }: {
       updateParameters({ ...parameters, scenario: { ...parameters.scenario, ...preset.parameters } });
       setNotice(`已应用“${preset.label}”到 B，请重新运行。`);
     }}>{preset.label}</button>)}</div></div>}
-    <label className="notes-label">运行前预测：哪些量改变，为什么？<textarea aria-label={`${id} 实验预测`} value={prediction} maxLength={10000} onChange={(event) => { setPrediction(event.target.value); setNotice(""); if (value.revealed) onChange({ ...value, revealed: false }); }} /></label>
+    <label className="notes-label" id={id + "-predict"} tabIndex={-1}>运行前预测：哪些量改变，为什么？<textarea aria-label={`${id} 实验预测`} value={prediction} maxLength={10000} onChange={(event) => { setPrediction(event.target.value); setNotice(""); if (value.revealed) onChange({ ...value, revealed: false }); }} /></label>
     <div className="actions">
       <button type="button" className="secondary" disabled={!prediction.trim()} onClick={() => { onChange({ ...value, prediction, revealed: false }); setNotice("预测已保存。点击“运行实验”检验预测。"); }}>保存预测</button>
       <button type="button" disabled={invalid || !savedPrediction} onClick={() => run()}>运行实验</button>
@@ -243,12 +245,12 @@ function ExtensionLab({ id, value, onChange, renderSnapshot }: {
 function DefaultExample({ id, keys }: { id: ExtensionLabId; keys: string[] }) {
   const result = runExtensionLab(id, extensionDefaults(id));
   const rows = result.rows.filter((row) => keys.includes(row.key));
-  return <table><caption>{id} 默认参数的内核结果；单位随指标列出。</caption><thead><tr><th scope="col">指标 / 单位</th><th scope="col">默认值</th></tr></thead><tbody>{rows.map((row) => <tr key={row.key}><th scope="row">{row.label}<span className="extension-unit">{row.unit}</span></th><td>{display(row.value)}</td></tr>)}</tbody></table>;
+  return <ScrollTable label="默认结果"><caption>{id} 默认参数的内核结果；单位随指标列出。</caption><thead><tr><th scope="col">指标 / 单位</th><th scope="col">默认值</th></tr></thead><tbody>{rows.map((row) => <tr key={row.key}><th scope="row">{row.label}<span className="extension-unit">{row.unit}</span></th><td>{display(row.value)}</td></tr>)}</tbody></ScrollTable>;
 }
 
 function ResultTable({ baseline, scenario, title, filter = () => true }: { baseline: Result; scenario: Result; title: string; filter?: (row: Result["rows"][number]) => boolean }) {
   const rows = [...new Map([...baseline.rows, ...scenario.rows].filter(filter).map((row) => [row.key, row])).values()];
-  return <table className="extension-result-table"><caption>{title}。数字显示保留四位小数；完整概率范围与不适用值保持原样。</caption><thead><tr><th scope="col">指标 / 单位</th><th scope="col">A 基准</th><th scope="col">B 实验</th></tr></thead><tbody>{rows.map((row) => <tr key={row.key}><th scope="row">{row.label}<span className="extension-unit">{row.unit}</span></th><td data-testid={`extension-result-A-${row.key}`}>{display(baseline.rows.find((entry) => entry.key === row.key)?.value)}</td><td data-testid={`extension-result-B-${row.key}`}>{display(scenario.rows.find((entry) => entry.key === row.key)?.value)}</td></tr>)}</tbody></table>;
+  return <ScrollTable label="实验结果" className="extension-result-table"><caption>{title}。数字显示保留四位小数；完整概率范围与不适用值保持原样。</caption><thead><tr><th scope="col">指标 / 单位</th><th scope="col">A 基准</th><th scope="col">B 实验</th></tr></thead><tbody>{rows.map((row) => <tr key={row.key}><th scope="row">{row.label}<span className="extension-unit">{row.unit}</span></th><td data-testid={`extension-result-A-${row.key}`}>{display(baseline.rows.find((entry) => entry.key === row.key)?.value)}</td><td data-testid={`extension-result-B-${row.key}`}>{display(scenario.rows.find((entry) => entry.key === row.key)?.value)}</td></tr>)}</tbody></ScrollTable>;
 }
 
 function ExtensionResults({ id, baseline, scenario }: { id: ExtensionLabId; baseline: ExtensionParameters; scenario: ExtensionParameters }) {
@@ -293,11 +295,13 @@ function ComparisonPlot({ title, baseline, scenario, xLabel, yLabel }: { title: 
   const sx = (x: number) => left + (x - xMin) / (xMax - xMin) * width;
   const sy = (y: number) => top + height - (y - yMin) / (yMax - yMin) * height;
   return <figure className="plot extension-plot"><h4>{title}</h4><p className="extension-axis-guide">横轴：{xLabel}。纵轴：{yLabel}。</p>
-    <svg viewBox="0 0 560 325" role="img" aria-label={`${title}，A/B 共同尺度。下方提供所有曲线点的替代表格。`}><title>{title}：A 虚线 / 空心点，B 实线 / 实心点。</title><defs><clipPath id={clipId}><rect x={left} y={top} width={width} height={height} /></clipPath></defs>
-      {[0, 1, 2, 3, 4].map((index) => { const x = xMin + index * (xMax - xMin) / 4, y = yMin + index * (yMax - yMin) / 4; return <g key={index}><line className="grid" x1={sx(x)} x2={sx(x)} y1={top} y2={top + height} /><line className="grid" x1={left} x2={left + width} y1={sy(y)} y2={sy(y)} /><text x={sx(x)} y={top + height + 21} textAnchor="middle">{format(x)}</text><text x={left - 8} y={sy(y) + 4} textAnchor="end">{format(y)}</text></g>; })}
-      <line x1={left} x2={left + width} y1={sy(0)} y2={sy(0)} stroke="#52615b" /><line x1={sx(0)} x2={sx(0)} y1={top} y2={top + height} stroke="#52615b" />
-      <g clipPath={`url(#${clipId})`}>{curves.map((curve, index) => <g key={index}>{curve.points.length > 1 ? <polyline fill="none" points={curve.points.map((point) => `${sx(point.x)},${sy(point.y)}`).join(" ")} stroke={curve.color} strokeWidth={curve.dashed ? 3.5 : 2} strokeDasharray={curve.dashed ? "7 5" : undefined} /> : curve.points.length === 1 ? <circle cx={sx(curve.points[0].x)} cy={sy(curve.points[0].y)} r={5} stroke={curve.color} strokeWidth={2} fill={curve.dashed ? "#fcfbf7" : curve.color} /> : null}</g>)}</g>
-    </svg><figcaption>A/B 使用共同坐标尺度；重叠表示该关系没有改变。A 为虚线 / ○，B 为实线 / ●。<ul className="extension-legend">{curves.map((curve, index) => <li key={index}><svg viewBox="0 0 38 12" aria-hidden="true"><line x1="0" x2="38" y1="6" y2="6" stroke={curve.color} strokeWidth={3} strokeDasharray={curve.dashed ? "6 4" : undefined} /></svg><span>{curve.side} · {curve.label}</span></li>)}</ul></figcaption>
-    <details className="extension-curve-data"><summary>展开曲线全部点的替代表格</summary><table><caption>{title}：表格与 SVG 采用同一批内核曲线点；显示四位小数。</caption><thead><tr><th scope="col">情景 / 关系</th><th scope="col">{xLabel}</th><th scope="col">{yLabel}</th></tr></thead><tbody>{curves.flatMap((curve, index) => curve.points.map((point, pointIndex) => <tr key={`${index}:${pointIndex}`}><th scope="row">{curve.side} · {curve.label}</th><td>{format(point.x)}</td><td>{format(point.y)}</td></tr>))}</tbody></table></details>
+    <ChartViewport title={title}>
+      <svg viewBox="0 0 560 325" role="img" aria-label={`${title}，A/B 共同尺度。下方提供所有曲线点的替代表格。`}><title>{title}：A 虚线 / 空心点，B 实线 / 实心点。</title><defs><clipPath id={clipId}><rect x={left} y={top} width={width} height={height} /></clipPath></defs>
+        {[0, 1, 2, 3, 4].map((index) => { const x = xMin + index * (xMax - xMin) / 4, y = yMin + index * (yMax - yMin) / 4; return <g key={index}><line className="grid" x1={sx(x)} x2={sx(x)} y1={top} y2={top + height} /><line className="grid" x1={left} x2={left + width} y1={sy(y)} y2={sy(y)} /><text x={sx(x)} y={top + height + 21} textAnchor="middle">{format(x)}</text><text x={left - 8} y={sy(y) + 4} textAnchor="end">{format(y)}</text></g>; })}
+        <line x1={left} x2={left + width} y1={sy(0)} y2={sy(0)} stroke="#52615b" /><line x1={sx(0)} x2={sx(0)} y1={top} y2={top + height} stroke="#52615b" />
+        <g clipPath={`url(#${clipId})`}>{curves.map((curve, index) => <g key={index}>{curve.points.length > 1 ? <polyline fill="none" points={curve.points.map((point) => `${sx(point.x)},${sy(point.y)}`).join(" ")} stroke={curve.color} strokeWidth={curve.dashed ? 3.5 : 2} strokeDasharray={curve.dashed ? "7 5" : undefined} /> : curve.points.length === 1 ? <circle cx={sx(curve.points[0].x)} cy={sy(curve.points[0].y)} r={5} stroke={curve.color} strokeWidth={2} fill={curve.dashed ? "#fcfbf7" : curve.color} /> : null}</g>)}</g>
+      </svg>
+    </ChartViewport><figcaption>A/B 使用共同坐标尺度；重叠表示该关系没有改变。A 为虚线 / ○，B 为实线 / ●。<ul className="extension-legend">{curves.map((curve, index) => <li key={index}><svg viewBox="0 0 38 12" aria-hidden="true"><line x1="0" x2="38" y1="6" y2="6" stroke={curve.color} strokeWidth={3} strokeDasharray={curve.dashed ? "6 4" : undefined} /></svg><span>{curve.side} · {curve.label}</span></li>)}</ul></figcaption>
+    <details className="extension-curve-data"><summary>展开曲线全部点的替代表格</summary><ScrollTable label="曲线数据"><caption>{title}：表格与 SVG 采用同一批内核曲线点；显示四位小数。</caption><thead><tr><th scope="col">情景 / 关系</th><th scope="col">{xLabel}</th><th scope="col">{yLabel}</th></tr></thead><tbody>{curves.flatMap((curve, index) => curve.points.map((point, pointIndex) => <tr key={`${index}:${pointIndex}`}><th scope="row">{curve.side} · {curve.label}</th><td>{format(point.x)}</td><td>{format(point.y)}</td></tr>))}</tbody></ScrollTable></details>
   </figure>;
 }

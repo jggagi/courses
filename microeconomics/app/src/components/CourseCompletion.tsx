@@ -111,7 +111,7 @@ export function ReviewPage({ state, save }: PageProps) {
         <h2>{item.title}</h2><p>{item.prompt}</p>
         <label>我的解释<textarea aria-label={`${item.title} 我的解释`} maxLength={10000} value={record?.answer || ""} onChange={(e) => update(e.target.value, record?.rating || "needs_review")} /></label>
         <details><summary>展开参考解释与模型数值</summary><p>{item.answer}</p><ul>{item.rubric.map((line) => <li key={line}>{line}</li>)}</ul>
-          <div className="table-scroll"><table><caption>共享模型计算内核 · synthetic 情景</caption><thead><tr><th>变量</th><th>结果</th><th>单位</th></tr></thead><tbody>{result.rows.map((row, index) => <tr key={`${row.key}-${index}`}><th>{row.label}</th><td>{typeof row.value === "number" ? fmt(row.value) : row.value ?? "不适用"}</td><td>{row.unit}</td></tr>)}</tbody></table></div>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="模型结果，小屏可横向滚动"><table><caption>共享模型计算内核 · synthetic 情景</caption><thead><tr><th>变量</th><th>结果</th><th>单位</th></tr></thead><tbody>{result.rows.map((row, index) => <tr key={`${row.key}-${index}`}><th>{row.label}</th><td>{typeof row.value === "number" ? fmt(row.value) : row.value ?? "不适用"}</td><td>{row.unit}</td></tr>)}</tbody></table></div>
         </details>
         <label>对照后的自评<select aria-label={`${item.title} 自评`} value={record?.rating || "needs_review"} onChange={(e) => update(record?.answer || "", e.target.value as "needs_review" | "partial" | "clear")}><option value="needs_review">需要回看</option><option value="partial">部分说清，仍有疑问</option><option value="clear">能说清对象、机制与条件</option></select></label>
       </section>;

@@ -1,3 +1,4 @@
+import { ChartViewport } from "./ReadingTools";
 import type { Point, Budget, Preference } from "../models/economics";
 import {
   budgetGeometry,
@@ -43,67 +44,69 @@ export function Plot({
   const sy = (y: number) => top + height - (y / yMax) * height;
   return (
     <figure className="plot">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
-        <title>{title}；精确数字见下方表格</title>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <g key={i}>
-            <line
-              x1={sx((i * xMax) / 4)}
-              x2={sx((i * xMax) / 4)}
-              y1={top}
-              y2={sy(0)}
-              className="grid"
-            />
-            <line
-              x1={left}
-              x2={sx(xMax)}
-              y1={sy((i * yMax) / 4)}
-              y2={sy((i * yMax) / 4)}
-              className="grid"
-            />
-            <text x={sx((i * xMax) / 4)} y={sy(0) + 20} textAnchor="middle">
-              {fmt((i * xMax) / 4)}
-            </text>
-            <text x={left - 8} y={sy((i * yMax) / 4) + 4} textAnchor="end">
-              {fmt((i * yMax) / 4)}
-            </text>
-          </g>
-        ))}
-        <path
-          d={`M${left},${top} V${sy(0)} H${sx(xMax)}`}
-          fill="none"
-          stroke="#52615b"
-        />
-        {curves.map((c, i) => (
-          <g key={i}>
-            {c.points.length === 1 ? (
-              <circle
-                cx={sx(c.points[0].x)}
-                cy={sy(c.points[0].y)}
-                r="5"
-                fill={c.dashed ? "#fff" : c.color}
-                stroke={c.color}
-                strokeWidth="2"
+      <ChartViewport title={title}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
+          <title>{title}；精确数字见下方表格</title>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <g key={i}>
+              <line
+                x1={sx((i * xMax) / 4)}
+                x2={sx((i * xMax) / 4)}
+                y1={top}
+                y2={sy(0)}
+                className="grid"
               />
-            ) : (
-              <polyline
-                points={c.points.map((p) => `${sx(p.x)},${sy(p.y)}`).join(" ")}
-                fill={c.fill ? c.color : "none"}
-                fillOpacity={c.fill ? ".07" : undefined}
-                stroke={c.color}
-                strokeWidth={c.thick ? 5 : 2.5}
-                strokeDasharray={c.dashed ? "7 5" : undefined}
+              <line
+                x1={left}
+                x2={sx(xMax)}
+                y1={sy((i * yMax) / 4)}
+                y2={sy((i * yMax) / 4)}
+                className="grid"
               />
-            )}
-          </g>
-        ))}
-        <text x={sx(xMax)} y={H - 6} textAnchor="end">
-          {xLabel}
-        </text>
-        <text x={left} y="14">
-          {yLabel}
-        </text>
-      </svg>
+              <text x={sx((i * xMax) / 4)} y={sy(0) + 20} textAnchor="middle">
+                {fmt((i * xMax) / 4)}
+              </text>
+              <text x={left - 8} y={sy((i * yMax) / 4) + 4} textAnchor="end">
+                {fmt((i * yMax) / 4)}
+              </text>
+            </g>
+          ))}
+          <path
+            d={`M${left},${top} V${sy(0)} H${sx(xMax)}`}
+            fill="none"
+            stroke="#52615b"
+          />
+          {curves.map((c, i) => (
+            <g key={i}>
+              {c.points.length === 1 ? (
+                <circle
+                  cx={sx(c.points[0].x)}
+                  cy={sy(c.points[0].y)}
+                  r="5"
+                  fill={c.dashed ? "#fff" : c.color}
+                  stroke={c.color}
+                  strokeWidth="2"
+                />
+              ) : (
+                <polyline
+                  points={c.points.map((p) => `${sx(p.x)},${sy(p.y)}`).join(" ")}
+                  fill={c.fill ? c.color : "none"}
+                  fillOpacity={c.fill ? ".07" : undefined}
+                  stroke={c.color}
+                  strokeWidth={c.thick ? 5 : 2.5}
+                  strokeDasharray={c.dashed ? "7 5" : undefined}
+                />
+              )}
+            </g>
+          ))}
+          <text x={sx(xMax)} y={H - 6} textAnchor="end">
+            {xLabel}
+          </text>
+          <text x={left} y="14">
+            {yLabel}
+          </text>
+        </svg>
+      </ChartViewport>
       <figcaption>
         {title}。
         {legend !== "none" && (
