@@ -27,7 +27,7 @@ export function searchCourse(raw: string, lessons: Lesson[] = []): SearchResult[
     const item = quickCases[lesson.id as LessonId];
     const text = [
       lesson.centralQuestion,
-      ...(item ? [item.prompt, ...item.options, item.explanation, item.variation] : []),
+      ...(item ? [item.prompt, ...item.options, item.explanation, item.variation, item.variationAnswer] : []),
       ...lesson.assumptions, ...lesson.workedExample, ...lesson.counterexample, ...lesson.recap,
       ...lesson.sections.flatMap(s => [s.title, ...s.paragraphs, s.formula || ""]),
       ...lesson.checks.map(q => q.prompt),

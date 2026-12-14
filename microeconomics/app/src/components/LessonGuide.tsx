@@ -20,8 +20,9 @@ export function LessonGuide() {
       frame = 0;
       if (!nav.current?.offsetHeight) return;
       const line = nav.current.getBoundingClientRect().bottom + 24;
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
       const last = targets.filter(node => node && node.getBoundingClientRect().top <= line).at(-1);
-      setCurrent(last?.id ?? stages[0][0]);
+      setCurrent(atEnd ? stages[4][0] : last?.id ?? stages[0][0]);
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
@@ -46,6 +47,8 @@ export function LessonGuide() {
           onClick={() => {
             const target = document.getElementById(id);
             if (!target) return;
+            const optional = target.querySelector<HTMLDetailsElement>(":scope > details.advanced");
+            if (optional) optional.open = true;
             target.focus({ preventScroll: true });
             if (id === "lesson-start") window.scrollTo(0, 0);
             else target.scrollIntoView({ block: "start" });
@@ -82,6 +85,10 @@ export function OpeningCase({ id }: { id: LessonId }) {
             <strong>{choice === item.answer ? "判断正确" : "再想想这一步"} · 选 {item.answer === 0 ? "A" : "B"}</strong>
             <p>{item.explanation}</p>
             <p><strong>换个条件</strong>　{item.variation}</p>
+            <details>
+              <summary>看看条件变化后的推理</summary>
+              <p>{item.variationAnswer}</p>
+            </details>
           </div>
         )}
       </div>
