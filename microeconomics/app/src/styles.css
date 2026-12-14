@@ -791,3 +791,97 @@ main h1, main h2, main h3, main p, main li, main label, main td, main th { overf
   .knowledge, .small, small { font-size: .92rem; }
   .dialog, .snapshot-confirmation { max-height: 85dvh; overflow: auto; overflow-wrap: anywhere; }
 }
+
+.lesson-guide { display: none; }
+.opening-case {
+  margin: 20px 0;
+  padding: clamp(14px, 3.5vw, 24px);
+  border-radius: 12px;
+  background: #e7efe7;
+  color: #1e4136;
+}
+.case-kicker, .case-options button, .case-options button span {
+  display: flex;
+  align-items: center;
+}
+.case-kicker {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: #366152;
+  font-size: .88rem;
+}
+.opening-case h2 {
+  font-size: 1.06rem;
+  letter-spacing: 0;
+  line-height: 1.65;
+  margin-block: 10px 14px;
+}
+.case-options {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.case-options button {
+  gap: 10px;
+  min-height: 48px;
+  text-align: left;
+  color: #1e4136;
+  padding: 10px 12px;
+  background: #fff;
+  border-color: #b6cbbe;
+}
+.case-options button span {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: .8rem;
+  font-weight: 650;
+}
+.case-options [aria-pressed="true"] { color: white; background: #185c4b; border-color: #185c4b; }
+.case-response { margin-top: 16px; }
+.case-response p { margin: 6px 0 0; }
+.case-response p + p { border-top: 1px solid #c1d4c6; margin-top: 12px; padding-top: 12px; }
+
+@media screen and (max-width: 900px) {
+  .lesson-guide {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: -12px 0 18px;
+    padding-top: env(safe-area-inset-top);
+    background: #f6f4ee;
+    border-bottom: 1px solid #cbd9cf;
+  }
+  .lesson-guide button {
+    padding: 8px 2px;
+    font-size: .94rem;
+    line-height: 1.45;
+    min-height: 46px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    color: #465e54;
+    background: transparent;
+  }
+  .lesson-guide button[aria-current] {
+    color: #145846;
+    font-weight: 700;
+    border-bottom-color: #1a7965;
+  }
+  .lesson-guide button:focus-visible { outline-offset: -3px; }
+  .lesson-page :is([tabindex="-1"], input, select, textarea, summary, a, button) {
+    scroll-margin-top: calc(max(60px, 3.8rem) + env(safe-area-inset-top));
+  }
+  .lesson-page #lesson-experiment { display: flow-root; }
+  .lesson-page #lesson-experiment > .lab { margin-top: 0; }
+  .lesson-page .prose, .lesson-page .panel, .lesson-page .checks { margin-block: 28px; }
+  .lesson-page .prose p { line-height: 1.85; }
+  .lesson-page > .eyebrow { font-size: .82rem; letter-spacing: .02em; }
+  .opening-case { margin: 16px 0; }
+}

@@ -5,6 +5,7 @@ import type { Lesson, Question } from "../content/types";
 import type { LearningState, LessonId } from "../persistence/store";
 import { queueReview } from "../persistence/learning-tools";
 import { Lab } from "./Lab";
+import { LessonGuide, OpeningCase } from "./LessonGuide";
 import { AdvancedLab } from "./AdvancedLab";
 import { LabHistoryPanel } from "./ExperimentHistory";
 import type { AdvancedLabId } from "../models/advanced";
@@ -22,9 +23,16 @@ function Paragraphs({ items }: { items: string[] }) {
     </>
   );
 }
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+const extensions: Partial<Record<LessonId, { id: string; prompt: string }>> = {
+  "M03-B": { id: "MX01", prompt: "降价后，分别用原购买篮子和原效用水平作补偿标准。两种做法算出的替代效应相同吗？" },
+  "M04-B": { id: "MX02", prompt: "短期能支付可变成本的企业，长期能否留下？改变固定成本，观察盈亏平衡点和进入条件。" },
+  "M05-B": { id: "MX02", prompt: "需求上升后，先固定企业数量，再允许企业进入。两次调整分别怎样影响价格与每家企业的产量？" },
+  "M08-B": { id: "MX03", prompt: "若双方都随机选行动，怎样的概率能让对手愿意混合？改变一个收益，再查无差异条件。" },
+};
+
+function Panel({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
   return (
-    <section className="panel">
+    <section className="panel" id={id} tabIndex={id ? -1 : undefined}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -45,6 +53,7 @@ export default function LessonPage({
   const id = lesson.id as LessonId,
     index = lessons.findIndex((l) => l.id === id),
     module = modules.find((m) => m.id === lesson.moduleId)!;
+  const extension = extensions[id];
   const objective = lesson.checks.filter((q) => q.kind !== "self-explanation"),
     subjective = lesson.checks.filter((q) => q.kind === "self-explanation");
   const hasPractice = objective.every(
@@ -81,13 +90,15 @@ export default function LessonPage({
     } catch (error) { setActionError(error instanceof Error ? error.message : "记录未更新，请先导出备份。"); }
   };
   return (
-    <article>
+    <article className="lesson-page">
+      <LessonGuide />
       <div className="eyebrow">
         {lesson.id} · {module.title} · {statusLabels[state.lessonStates[id]]}
       </div>
-      <h1>{lesson.title}</h1>
+      <h1 id="lesson-start" tabIndex={-1}>{lesson.title}</h1>
       {actionError && <p role="alert">{actionError} 原记录保留；可先在本地记录导出备份。</p>}
       <p className="lead">{lesson.centralQuestion}</p>
+      <OpeningCase id={id} />
       <p className="small">
         前置：
         {lesson.prerequisites.length
@@ -132,7 +143,11 @@ export default function LessonPage({
         <Paragraphs items={lesson.assumptions} />
       </Panel>
       {lesson.sections.map((section) => (
-        <div key={section.id}>
+        <div
+          key={section.id}
+          id={section.id === "derivation" ? "lesson-derivation" : undefined}
+          tabIndex={section.id === "derivation" ? -1 : undefined}
+        >
           {section.advanced ? (
             <details className="advanced">
               <summary>{section.title} · 按需展开</summary>
@@ -156,37 +171,44 @@ export default function LessonPage({
                 <Paragraphs items={lesson.workedExample} />
                 {id === "M01-A" && <TimeExample />}
               </Panel>
-              {lesson.labId === "ML01" || lesson.labId === "ML02" || lesson.labId === "ML03" ? <Lab
-                id={lesson.labId}
-                onExplain={() => {
-                  const notes = document.querySelector<HTMLTextAreaElement>(
-                    'textarea[aria-label="本节学习笔记"]',
-                  );
-                  notes?.scrollIntoView({ block: "center" });
-                  notes?.focus();
-                }}
-                state={state.labStates[lesson.labId]}
-                update={(lab) =>
-                  save({
-                    ...state,
-                    labStates: { ...state.labStates, [lesson.labId]: lab },
-                  })
-                }
-              /> : <AdvancedLab
-                id={lesson.labId as AdvancedLabId}
-                value={state.advancedLabStates[lesson.labId as AdvancedLabId]}
-                onChange={(lab) => save({ ...state, advancedLabStates: { ...state.advancedLabStates, [lesson.labId]: lab } })}
-              />}
+              <div id="lesson-experiment" tabIndex={-1}>
+                {lesson.labId === "ML01" || lesson.labId === "ML02" || lesson.labId === "ML03" ? <Lab
+                  id={lesson.labId}
+                  onExplain={() => {
+                    const notes = document.querySelector<HTMLTextAreaElement>(
+                      'textarea[aria-label="本节学习笔记"]',
+                    );
+                    notes?.scrollIntoView({ block: "center" });
+                    notes?.focus();
+                  }}
+                  state={state.labStates[lesson.labId]}
+                  update={(lab) =>
+                    save({
+                      ...state,
+                      labStates: { ...state.labStates, [lesson.labId]: lab },
+                    })
+                  }
+                /> : <AdvancedLab
+                  id={lesson.labId as AdvancedLabId}
+                  value={state.advancedLabStates[lesson.labId as AdvancedLabId]}
+                  onChange={(lab) => save({ ...state, advancedLabStates: { ...state.advancedLabStates, [lesson.labId]: lab } })}
+                />}
+              </div>
               <LabHistoryPanel labId={lesson.labId} state={state} save={save} />
             </>
           )}
         </div>
       ))}
-      {({ "M03-B": "MX01", "M04-B": "MX02", "M05-B": "MX02", "M08-B": "MX03" } as Record<string, string>)[id] && <Panel title="继续做进阶实验"><p>保留同一模型的 A/B 比较，进一步检验补偿、长期进入或策略支持条件。</p><a href={`#/extensions/${({ "M03-B": "MX01", "M04-B": "MX02", "M05-B": "MX02", "M08-B": "MX03" } as Record<string, string>)[id]}`}>打开对应进阶实验 →</a></Panel>}
+      {extension && (
+        <Panel title="继续做进阶实验">
+          <p>{extension.prompt}</p>
+          <a href={`#/extensions/${extension.id}`}>打开对应进阶实验 →</a>
+        </Panel>
+      )}
       <Panel title="反例与失效边界">
         <Paragraphs items={lesson.counterexample} />
       </Panel>
-      <section className="checks">
+      <section className="checks" id="lesson-checks" tabIndex={-1}>
         <h2>重建与迁移 · 理解检查</h2>
         <p>
           客观题记录尝试，自由解释由你对照参考与 rubric 自评，不使用关键词判卷。
@@ -207,7 +229,7 @@ export default function LessonPage({
           />
         ))}
       </section>
-      <Panel title="回看与模型卡">
+      <Panel title="回看与模型卡" id="lesson-recap">
         <Paragraphs items={lesson.recap} />
         <details>
           <summary>
@@ -297,7 +319,9 @@ export default function LessonPage({
           </a>
         ))}
       </p>
-      {lesson.id === "M12-B" && <Panel title="把分析变成可审查的终课作品"><p>保存模型、两次反事实、反例和证据边界，导出时与实验参数一起保留。各评价维度独立，不合成掌握率。</p><a className="button" href="#/capstone">编写终课作品 →</a> <a href="#/review">先做跨模块复习</a></Panel>}
+      {lesson.id === "M12-B" && <Panel title="把分析变成可审查的终课作品">
+        <p>先用<a href="#/cases">历史数据案例</a>练习写两句话。第一句只写观察期、单位与变化方向。第二句假设一种解释，指出要排除哪些同时发生的变化，以及缺少哪组对照数据。再把这个区分用到自己的选题上。</p>
+        <p>保存模型、两次反事实、反例和证据边界，导出时与实验参数一起保留。各评价维度独立，不合成掌握率。</p><a className="button" href="#/capstone">编写终课作品 →</a> <a href="#/review">先做跨模块复习</a></Panel>}
       <nav className="lesson-next" aria-label="课程前后导航">
         {index > 0 ? (
           <a href={`#/lesson/${lessons[index - 1].id}`}>
